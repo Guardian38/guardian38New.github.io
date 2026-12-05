@@ -105,7 +105,7 @@ sequenceDiagram
 **브라우저 시나리오 — `tests/ui-check.html`**
 
 실제 `PortfolioApp`과 실제 데이터로 버튼을 클릭해 화면을 검사한다. 페이지를 열면 PASS/FAIL이 표시된다.
-게시된 사이트(https://guardian38.github.io/tests/ui-check.html)에서 실행한 결과는 `RESULT: ALL PASSED`였다(리팩터링 전 구조 기준. 결정 2의 리팩터링 후 재확인 필요).
+게시된 사이트(https://guardian38.github.io/tests/ui-check.html)에서 실행한 결과는 `RESULT: ALL PASSED`였다. 결정 2의 리팩터링 전(`60ec469`)과 후(`9bd60a5`)에 각각 실행했고, 8개 사례의 실제 값이 두 번 모두 같았다. 즉 구조를 바꾼 뒤에도 화면 동작은 유지되었다.
 
 | ID | 조작 | 예상 결과 | 실제 |
 |---|---|---|---|
