@@ -1,10 +1,12 @@
 import { Project } from "./Project.js";
 
 /**
- * ProjectCatalog — the original list of projects.
+ * ProjectCatalog — turns raw project data into a collection of valid Project objects.
  *
- * Responsibility: store projects, refuse duplicates, and answer queries.
+ * Responsibility: be the entrance for content (raw data → Project objects),
+ * keep the original list, and answer queries about it.
  * Rules:
+ *   - invalid entries are rejected one by one, the valid ones are still registered
  *   - two projects cannot share the same title (case-insensitive)
  *   - queries never change the original list; they return new arrays
  *   - query results keep the original registration order

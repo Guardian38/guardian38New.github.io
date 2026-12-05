@@ -35,11 +35,10 @@ GitHub Pages에 올리면 별도 설정 없이 그대로 동작한다.
 | 객체 | 맡은 책임 | 지키는 규칙 |
 |---|---|---|
 | `Project` | 프로젝트 하나의 정보(제목, URL, 설명, 태그)와 `hasTag()` 판단 | 제목이 비면 거부. URL은 `http(s)://`로 시작해야 함. 태그는 1개 이상이며 중복 제거. 생성 후 변경 불가 |
-| `ProjectCatalog` | 원본 목록 보관, 추가, 조건 검색(`filterBy`) | 같은 제목은 중복 등록 거부. 검색은 원본을 바꾸지 않고 새 배열을 원래 순서대로 반환 |
-| `FilterState` | 현재 선택된 태그(화면 상태)와 변경 알림 | 존재하지 않는 태그는 거부하고 기존 선택 유지. 실제로 바뀐 경우에만 알림 |
-| `TagBarView` | 태그 버튼을 그리고 클릭을 전달 | 판단하지 않음. 받은 콜백만 호출 |
+| `ProjectCatalog` | 원본 데이터를 검증된 `Project` 모음으로 만드는 입구(`fromData`). 원본 목록 보관과 조건 검색(`filterBy`) | 잘못된 항목은 하나씩 거부하고 나머지는 등록. 같은 제목은 중복 등록 거부. 검색은 원본을 바꾸지 않고 새 배열을 원래 순서대로 반환 |
+| `TagBarView` | 필터로 쓸 수 있는 태그를 보여주고, 어떤 태그가 선택됐는지 기억함. 선택이 바뀌면 다시 그리고 `onChange`로 알림 | 프로젝트는 모름. 어떤 프로젝트가 맞는지는 판단하지 않음 |
 | `ProjectListView` | 카드, 개수, 결과 없음 안내를 그림 | 목록을 걸러내거나 수정하지 않음 |
-| `PortfolioApp` | 위 객체들을 생성하고 연결 | — |
+| `PortfolioApp` | 위 객체들을 생성하고 연결. 태그 선택이 바뀌면 카탈로그에 묻고 목록을 다시 그리게 함 | — |
 
 **태그를 클릭했을 때의 흐름**
 
@@ -47,33 +46,47 @@ GitHub Pages에 올리면 별도 설정 없이 그대로 동작한다.
 sequenceDiagram
     actor User
     User->>TagBarView: [C#] 클릭
-    TagBarView->>FilterState: toggle("C#")
-    FilterState->>FilterState: 알려진 태그인지 검사 후 선택 상태 변경
-    FilterState-->>PortfolioApp: 변경 알림 (subscribe)
+    TagBarView->>TagBarView: 선택 태그 갱신, 버튼 다시 그림
+    TagBarView->>PortfolioApp: onChange(["C#"])
     PortfolioApp->>ProjectCatalog: filterBy(["C#"])
     ProjectCatalog->>Project: hasAllTags(["C#"]) (각 프로젝트에)
     ProjectCatalog-->>PortfolioApp: 새 배열 (원본 유지)
     PortfolioApp->>ProjectListView: render(결과, 전체 수, 선택 태그)
-    PortfolioApp->>TagBarView: render(전체 태그, FilterState)
 ```
+
+처음 페이지를 열 때는 `PortfolioApp` 생성자가 같은 메서드(`#showProjects([])`)를 조건 없이 호출한다. 그래서 첫 화면과 클릭 후 화면이 같은 경로로 그려진다.
 
 ## 3. 적용한 객체지향 개념과 설계 결정
 
-**결정 1. 판단하는 객체(모델)와 그리는 객체(뷰)를 나눴다.**
-`Project`, `ProjectCatalog`, `FilterState`는 `document`를 전혀 사용하지 않는다. 그래서 필터 규칙을 브라우저 없이 Node로 테스트할 수 있다(아래 확인 사례 P, C, F, E). 화면을 카드에서 표 형태로 바꿔도 뷰만 교체하면 되고 규칙 코드는 그대로다.
-- 비용: 파일과 객체 수가 늘어나고, 데이터 흐름을 따라가려면 여러 파일을 봐야 한다.
+**결정 1. 무엇을 보여줄지(모델)와 어떻게 보여줄지(뷰)를 나눴다.**
+`Project`, `ProjectCatalog`는 `document`를 전혀 사용하지 않는다. 그래서 콘텐츠 규칙과 필터 규칙을 브라우저 없이 Node로 테스트할 수 있다(아래 확인 사례 P, C, E). 경계는 "무엇이 바뀌면 어디를 고치나"로 확인할 수 있다.
 
-**결정 2. 캡슐화로 규칙이 깨질 길을 막았다.**
-필드를 `#private`으로 두고, `tags`, `all()`, `selected()`는 복사본을 반환한다. 바깥 코드가 원본 배열에 `push`해도 내부 상태는 바뀌지 않는다(P5, C5). 생성자에서 검증하므로 "잘못된 `Project` 객체"는 아예 존재할 수 없다.
-- 비용: 호출할 때마다 배열을 복사한다. 항목이 수십 개 수준이라 무시할 만하다.
+| 이런 요구가 생기면 | 고칠 곳 |
+|---|---|
+| 카드 대신 표로 보여주고 싶다 | `ProjectListView`만 |
+| 태그 조건을 AND 대신 OR로 바꾸고 싶다 | `ProjectCatalog`만 |
+| URL이 없는 프로젝트도 허용하고 싶다 | `Project`만 |
+| 새 프로젝트를 추가하고 싶다 | `js/data/projects.js`만 |
 
-**상속을 쓰지 않은 이유.** 프로젝트, 필터 상태, 뷰 사이에 "A는 B의 일종" 관계가 없고, 공통으로 물려받을 동작도 없다. 대신 `PortfolioApp`이 객체들을 **조합(composition)**해서 협력시키고, 뷰는 콜백(`onToggle`, `onClear`)만 받아 `FilterState`의 존재를 모른다. 의존을 줄이기 위한 선택이다.
+- 비용: 파일이 여러 개로 나뉘어, 흐름을 따라가려면 파일을 오가야 한다.
+
+**결정 2. 선택 상태를 별도 객체로 두었다가, 덜어내고 `TagBarView`로 옮겼다.**
+처음에는 선택된 태그를 `FilterState` 클래스가 관리하고, 구독(subscribe) 방식으로 `PortfolioApp`에 변경을 알렸다. 그런데 다음 두 가지 문제가 있었다.
+- 알림을 받는 쪽이 하나뿐이라 간접 호출만 늘었다.
+- `FilterState`의 핵심 규칙("모르는 태그는 거부")은 버튼이 실제 태그로만 만들어지므로 화면에서는 일어날 수 없는 상황을 막고 있었다.
+
+그래서 객체와 구독 구조를 없애고, "어떤 태그가 눌려 있는가"는 그 버튼들을 가진 `TagBarView`가 직접 기억하게 했다. 흐름은 `TagBarView → onChange → PortfolioApp → ProjectCatalog → ProjectListView`의 한 줄이 됐다(이전 구조: 커밋 `60ec469`).
+- 비용: 선택 상태가 DOM을 다루는 객체 안에 있어서 Node 단위 테스트로는 검사할 수 없다. 이 부분은 브라우저 시나리오(U3–U8)로 확인한다.
+
+**캡슐화.** 필드를 `#private`으로 두고, `tags`, `all()`, `selected()`는 복사본을 반환한다. 바깥 코드가 원본 배열에 `push`해도 내부 상태는 바뀌지 않는다(P5, C5). 생성자에서 검증하므로 "잘못된 `Project` 객체"는 아예 존재할 수 없다.
+
+**상속을 쓰지 않은 이유.** 프로젝트, 카탈로그, 뷰 사이에 "A는 B의 일종" 관계가 없고, 공통으로 물려받을 동작도 없다. 대신 `PortfolioApp`이 객체들을 **조합(composition)**해서 협력시킨다. `TagBarView`는 콜백(`onChange`) 하나만 받으므로 카탈로그나 목록 뷰의 존재를 모른다.
 
 **AND 조건을 선택한 이유.** 태그를 더 누를수록 결과가 좁혀지는 편이 직관적이다("C#이면서 Multiplayer"). 대신 결과가 0개가 될 수 있으므로 안내 문구를 표시한다.
 
 ## 4. 확인 사례
 
-**자동 테스트 — `node --test tests/` (15개 모두 통과)**
+**자동 테스트 — `node --test tests/` (12개 모두 통과)**
 
 | ID | 종류 | 입력/요청 | 예상 결과 | 실제 |
 |---|---|---|---|---|
@@ -85,7 +98,6 @@ sequenceDiagram
 | C3 | 정상 | `filterBy(["C#","Multiplayer"])` | `["SpireChat"]` | 통과 |
 | C4 | 경계 | `filterBy(["Java","C#"])` | 빈 배열 | 통과 |
 | C5 | 상태 유지 | 여러 번 필터한 뒤 `all()` 복사본 수정 | 원본 6개와 순서 유지, `filterBy([])`는 전체 | 통과 |
-| F2 | 예외 | `"Java"` 선택 후 `toggle("Rust")` | 거부, 선택은 `["Java"]` 유지, 알림 0회 | 통과 |
 | E1 | 확장 | 데이터에 Rust 프로젝트 추가 | 태그 목록에 `Rust` 등장, 필터로 조회 가능 | 통과 |
 
 (전체 목록: `tests/model.test.js`)
@@ -93,7 +105,7 @@ sequenceDiagram
 **브라우저 시나리오 — `tests/ui-check.html`**
 
 실제 `PortfolioApp`과 실제 데이터로 버튼을 클릭해 화면을 검사한다. 페이지를 열면 PASS/FAIL이 표시된다.
-게시된 사이트(https://guardian38.github.io/tests/ui-check.html)에서 실행한 결과는 `RESULT: ALL PASSED`였다.
+게시된 사이트(https://guardian38.github.io/tests/ui-check.html)에서 실행한 결과는 `RESULT: ALL PASSED`였다(리팩터링 전 구조 기준. 결정 2의 리팩터링 후 재확인 필요).
 
 | ID | 조작 | 예상 결과 | 실제 |
 |---|---|---|---|
@@ -109,7 +121,8 @@ sequenceDiagram
 ## 5. 이점, 비용, 한계
 
 - **이점:** 프로젝트를 추가할 때 데이터 한 곳만 고치면 되고, 잘못된 데이터는 페이지를 깨뜨리지 않고 걸러진다. 규칙을 자동 테스트로 확인할 수 있다.
-- **비용:** HTML과 CSS뿐이던 페이지에 JS 파일 8개가 추가되었다. 로컬에서 열려면 서버가 필요하다.
+- **비용:** HTML과 CSS뿐이던 페이지에 JS 파일 7개가 추가되었다. 로컬에서 열려면 서버가 필요하다.
+- **규모에 대한 평가:** 프로젝트 6개 규모에서는 함수 몇 개로 된 절차적 구현도 충분하다. 이 구조의 이점은 프로젝트가 늘어나거나, 보기 방식·검색 조건이 추가되거나, 다른 사람이 데이터를 편집할 때 커진다. 그래서 그 이점이 설명되지 않는 객체(`FilterState`)는 덜어냈다(결정 2).
 - **한계:**
   - JavaScript가 꺼져 있으면 프로젝트 목록이 보이지 않는다(`<noscript>` 안내만 표시).
   - 필터 상태가 URL에 저장되지 않아 새로고침하면 초기화된다.
@@ -122,8 +135,8 @@ sequenceDiagram
 index.html, stylesheet.css
 js/main.js                  진입점
 js/PortfolioApp.js          객체 연결
-js/model/                   Project, ProjectCatalog, FilterState  (DOM 없음)
-js/view/                    TagBarView, ProjectListView           (DOM 담당)
+js/model/                   Project, ProjectCatalog        (DOM 없음)
+js/view/                    TagBarView, ProjectListView    (DOM 담당)
 js/data/projects.js         콘텐츠
 tests/model.test.js         Node 단위 테스트
 tests/ui-check.html         브라우저 시나리오 검사

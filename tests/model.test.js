@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Project } from "../js/model/Project.js";
 import { ProjectCatalog } from "../js/model/ProjectCatalog.js";
-import { FilterState } from "../js/model/FilterState.js";
 import { projectData } from "../js/data/projects.js";
 
 const sample = (overrides = {}) => ({
@@ -82,41 +81,6 @@ test("C5 상태 유지: 필터를 여러 번 해도 원본 목록은 바뀌지 �
     returned.pop();                                         // editing the copy …
     assert.deepEqual(catalog.all().map(p => p.title), before); // … does not touch the original
     assert.deepEqual(catalog.filterBy([]).map(p => p.title), before);
-});
-
-// ---------- FilterState: state rules ----------
-
-test("F1 정상: toggle은 선택/해제를 번갈아 하고, 바뀔 때마다 알린다", () => {
-    const filter = new FilterState(["C#", "Java"]);
-    let calls = 0;
-    filter.subscribe(() => calls++);
-    filter.toggle("C#");
-    assert.deepEqual(filter.selected(), ["C#"]);
-    filter.toggle("C#");
-    assert.deepEqual(filter.selected(), []);
-    assert.equal(calls, 2);
-});
-
-test("F2 예외: 모르는 태그 요청은 거부되고, 기존 선택과 알림 상태가 그대로 유지된다", () => {
-    const filter = new FilterState(["C#", "Java"]);
-    filter.toggle("Java");
-    let calls = 0;
-    filter.subscribe(() => calls++);
-    assert.throws(() => filter.toggle("Rust"), /Unknown tag/);
-    assert.deepEqual(filter.selected(), ["Java"]);
-    assert.equal(calls, 0);
-});
-
-test("F3 경계: 아무것도 선택되지 않은 상태에서 clear는 알림을 보내지 않는다", () => {
-    const filter = new FilterState(["C#"]);
-    let calls = 0;
-    filter.subscribe(() => calls++);
-    filter.clear();
-    assert.equal(calls, 0);
-    filter.toggle("C#");
-    filter.clear();
-    assert.equal(filter.isEmpty, true);
-    assert.equal(calls, 2);
 });
 
 // ---------- extension ----------
