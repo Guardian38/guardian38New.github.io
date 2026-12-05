@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>UI check — tag filter</title>
+    <link href="../stylesheet.css" rel="stylesheet"/>
+    <style>
+        .pass { color: #4ec9b0; } .fail { color: #f48771; }
+        #log { font-family: monospace; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <!--
+      Browser scenario test: builds the real PortfolioApp on the real data,
+      clicks the real buttons, and checks what the page shows.
+      Open through a local server (see README) — results are listed below.
+    -->
+    <h3>UI scenario check</h3>
+    <div id="log"></div>
+    <hr>
+    <section class="workingOn">
+        <div id="tag-bar" class="tag-bar"></div>
+        <p id="project-status" class="project-status"></p>
+        <ul id="project-list"></ul>
+    </section>
+
+    <script type="module">
+        import { projectData } from "../js/data/projects.js";
+        import { PortfolioApp } from "../js/PortfolioApp.js";
+
+        const $ = s => document.querySelector(s);
+        const log = $("#log");
+        let failed = 0;
+
+        const titles = () => [...document.querySelectorAll("#project-list > li > a")].map(a => a.textContent);
+        const button = tag => $(`#tag-bar button[data-tag="${tag}"]`);
+        const clearButton = () => $("#tag-bar .tag-clear");
+        const pressed = () => [...document.querySelectorAll('#tag-bar button[aria-pressed="true"]')].map(b => b.dataset.tag);
+
+        function check(id, name, actual, expected) {
+            const ok = JSON.stringify(actual) === JSON.stringify(expected);
+            if (!ok) failed++;
+            const line = document.createElement("div");
+            line.className = ok ? "pass" : "fail";
+            line.textContent = `${ok ? "PASS" : "FAIL"} ${id} ${name}\n     actual: ${JSON.stringify(actual)}` +
+                (ok ? "" : `\n   expected: ${JSON.stringify(expected)}`);
+            log.append(line);
+        }
+
+        new PortfolioApp(projectData, {
+            tagBarElement: $("#tag-bar"),
+            listElement: $("#project-list"),
+            statusElement: $("#project-status"),
+        });
+        const original = titles();
+
+        check("U1", "처음에는 전체 6개가 등록 순서대로 표시된다", [original.length, $("#project-status").textContent],
+              [6, "6 / 6 projects"]);
+        check("U2", "처음에는 clear 버튼이 비활성화되어 있다", clearButton().disabled, true);
+
+        button("C#").click();
+        check("U3", "[C#] 클릭 → C# 프로젝트 3개만 표시", titles(),
+              ["Orb damage indicator", "Better Ping", "SpireChat"]);
+        check("U4", "[C#] 버튼이 눌린 상태로 표시되고 clear가 활성화된다", [pressed(), clearButton().disabled],
+              [["C#"], false]);
+
+        button("Multiplayer").click();
+        check("U5", "[C#]+[Multiplayer] → 두 태그를 모두 가진 SpireChat만 표시", titles(), ["SpireChat"]);
+
+        button("Multiplayer").click();
+        check("U6", "[Multiplayer] 다시 클릭 → 그 조건만 해제되어 C# 3개로 돌아간다", titles(),
+              ["Orb damage indicator", "Better Ping", "SpireChat"]);
+
+        button("Java").click();
+        check("U7", "[C#]+[Java] → 결과 없음 안내가 표시된다",
+              [$("#project-list > li.empty")?.textContent, $("#project-status").textContent],
+              ["No project has all of: C#, Java", "0 / 6 projects"]);
+
+        clearButton().click();
+        check("U8", "clear → 원래 목록이 순서까지 그대로 복원되고 선택이 모두 풀린다",
+              [titles(), pressed(), clearButton().disabled], [original, [], true]);
+
+        const summary = document.createElement("div");
+        summary.id = "summary";
+        summary.className = failed ? "fail" : "pass";
+        summary.textContent = failed ? `RESULT: ${failed} FAILED` : "RESULT: ALL PASSED";
+        log.append(summary);
+    </script>
+</body>
+</html>

@@ -5,6 +5,7 @@
         <link href="./stylesheet.css" rel="stylesheet"/>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <script type="module" src="./js/main.js"></script>
     </head>
     <body>
         <header>
@@ -13,18 +14,13 @@
         </header>
 
         <main>
+            <!-- Project cards are generated from js/data/projects.js by PortfolioApp -->
             <section class="workingOn">
-                <h3>I'm currently working on...</h3>
-                <ul>
-                    <li>
-                        <a href="https://github.com/Guardian38/humanLearningClinic">Human Learning Clinic</a>
-                        <p>Claude Skill refines class material into descriptive guides and a problem solving clinic.</p>
-                    </li>
-                    <li>
-                        <a href="https://github.com/Guardian38/Orb-Indicator">Orb damage indicator</a>
-                        <p>Slay the Spire 2 utility mod that visualizes the Defect's orb damage on enemy healthbar.</p>
-                    </li>
-                </ul>
+                <h3>What I've been working on...</h3>
+                <div id="tag-bar" class="tag-bar" aria-label="Filter projects by tag"></div>
+                <p id="project-status" class="project-status" aria-live="polite"></p>
+                <ul id="project-list"></ul>
+                <noscript><p>Please enable JavaScript to see the project list.</p></noscript>
             </section>
 
             <section class="ability">
