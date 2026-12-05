@@ -93,15 +93,16 @@ sequenceDiagram
 **브라우저 시나리오 — `tests/ui-check.html`**
 
 실제 `PortfolioApp`과 실제 데이터로 버튼을 클릭해 화면을 검사한다. 페이지를 열면 PASS/FAIL이 표시된다.
+게시된 사이트(https://guardian38.github.io/tests/ui-check.html)에서 실행한 결과는 `RESULT: ALL PASSED`였다.
 
 | ID | 조작 | 예상 결과 | 실제 |
 |---|---|---|---|
-| U1–U2 | 처음 로드 | 6개 표시, `6 / 6 projects`, clear 비활성 | (직접 확인 후 기록) |
-| U3–U4 | [C#] 클릭 | Orb, Better Ping, SpireChat 3개만 표시, 버튼 강조 | |
-| U5 | [Multiplayer] 추가 | SpireChat만 표시 | |
-| U6 | [Multiplayer] 다시 클릭 | C# 3개로 복귀(다른 선택은 유지) | |
-| U7 | [Java] 추가 | `⚠ No project has all of: C#, Java`, `0 / 6` | |
-| U8 | clear | 처음 6개가 순서까지 그대로 복원, 선택 해제 | |
+| U1–U2 | 처음 로드 | 6개 표시, `6 / 6 projects`, clear 비활성 | PASS: 6개, `6 / 6 projects`, clear 비활성 |
+| U3–U4 | [C#] 클릭 | Orb, Better Ping, SpireChat 3개만 표시, 버튼 강조 | PASS: 3개 표시, 눌린 버튼 `["C#"]`, clear 활성 |
+| U5 | [Multiplayer] 추가 | SpireChat만 표시 | PASS: `["SpireChat"]` |
+| U6 | [Multiplayer] 다시 클릭 | C# 3개로 복귀(다른 선택은 유지) | PASS: C# 3개로 복귀 |
+| U7 | [Java] 추가 | `No project has all of: C#, Java`, `0 / 6` | PASS: 안내 문구와 `0 / 6 projects` 표시 |
+| U8 | clear | 처음 6개가 순서까지 그대로 복원, 선택 해제 | PASS: 원래 순서 6개, 선택 없음, clear 비활성 |
 
 **개선 전후 유지된 동작:** 기존 두 프로젝트의 제목, 링크, 설명과 카드 디자인, 보유 기술·학습 중 섹션은 그대로 유지된다.
 
